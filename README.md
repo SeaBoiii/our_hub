@@ -24,4 +24,4 @@ The owner session is shared. The /api/library endpoint returns only private repo
 
 The main hub includes aleemxnurul without a rename. Our First RSVP uses first-rsvp.aleemxnurul.love, where the Worker maps legacy /rsvp/ assets to /our_rsvp/. The current invitation stays at rsvp.aleemxnurul.love. Our Journey and the first invitation sort last.
 
-The library groups ATSsemble and Daily Word Guess under #amd/games. Coursework has #coursework/hardware and #coursework/software. The former #hardware shortcut still works.
+The AMD page lists Games first, followed by Experiences. Coursework lists Hardware and Software together. Older subcategory links open their parent category.

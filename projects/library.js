@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s)
 const genres=['All',...Object.keys(groups).filter(g=>g!=='Hardware'),'Other']
-const sections={Coursework:['Hardware','Software'],AMD:['Experiences','Games']}
+const sections={Coursework:['Hardware','Software'],AMD:['Games','Experiences']}
 const hash=()=>location.hash.toLowerCase()==='#hardware'?'coursework/hardware':location.hash.slice(1).toLowerCase()
 const chosen=()=>genres.find(g=>g.toLowerCase()===hash().split('/')[0])||'All'
 let library=[],hiddenRepos=[],timer,version=0
@@ -29,14 +29,14 @@ function normalize(r){
  if(genre==='AMD')sub=['tetris','wordle'].includes(r.name)||r.topics?.includes('game')?'Games':'Experiences'
  return {...r,title,repo,site,genre,sub,desc:meta?.desc||r.description||r.name}
 }
-function card(r){
+function card(r,grouped){
  const el=document.createElement('article')
  const meta=element('div','')
  meta.className='meta'
- meta.innerHTML=icon(r.sub==='Hardware'?'Hardware':r.genre)
+ meta.innerHTML=icon(r.sub==='Hardware'?'Hardware':r.genre,r.name)
  if(r.private)meta.append(element('strong','Private'))
- meta.append(element('span',[r.genre,r.sub].filter(Boolean).join(' · ')))
- const title=element('h2','')
+ meta.append(element('span',grouped?r.genre:[r.genre,r.sub].filter(Boolean).join(' · ')))
+ const title=element(grouped?'h3':'h2','')
  title.append(link(r.title,r.site||r.repo))
  const actions=element('div','')
  actions.className='actions'
@@ -55,27 +55,32 @@ function render(){
  const all=[...hiddenRepos,...library]
  const genre=chosen()
  const subs=sections[genre]||[]
- const active=subs.find(name=>name.toLowerCase()===hash().split('/')[1])||'All'
- const bar=$('#subtabs')
- bar.hidden=!subs.length
- if(bar.dataset.genre!==genre){
-  bar.dataset.genre=genre
-  bar.replaceChildren()
-  if(subs.length)for(const name of ['All',...subs]){
-   const b=element('button',name)
-   b.onclick=()=>{location.hash=genre.toLowerCase()+(name==='All'?'':'/'+name.toLowerCase())}
-   bar.append(b)
-  }
- }
- for(const b of bar.children)b.ariaPressed=String(active===b.textContent)
  for(const b of $('#tabs').children){
   b.ariaPressed=String(b.textContent===genre)
   b.hidden=b.textContent==='Other'&&!all.some(r=>r.genre==='Other')&&genre!=='Other'
  }
  const q=$('input').value.trim().toLowerCase()
- const result=all.filter(r=>(genre==='All'||r.genre===genre)&&(active==='All'||r.sub===active)&&[r.name,r.genre,r.sub,r.title,r.desc,r.language,...(r.topics||[])].join(' ').toLowerCase().includes(q))
+ const result=all.filter(r=>(genre==='All'||r.genre===genre)&&[r.name,r.genre,r.sub,r.title,r.desc,r.language,...(r.topics||[])].join(' ').toLowerCase().includes(q))
  result.sort((a,b)=>$('select').value==='az'?a.title.localeCompare(b.title):(b.pushed_at||'').localeCompare(a.pushed_at||''))
- $('#grid').replaceChildren(...result.map(card))
+ const grid=$('#grid')
+ grid.replaceChildren()
+ function cards(rows){
+  const list=element('div','')
+  list.className='cards'
+  list.append(...rows.map(r=>card(r,subs.length>0)))
+  return list
+ }
+ if(!subs.length)grid.append(cards(result))
+ for(const sub of subs){
+  const rows=result.filter(r=>r.sub===sub)
+  if(!rows.length)continue
+  const section=element('section','')
+  const heading=element('h2',sub)
+  heading.id='heading-'+sub.toLowerCase()
+  section.setAttribute('aria-labelledby',heading.id)
+  section.append(heading,cards(rows))
+  grid.append(section)
+ }
  $('#count').textContent=result.length+(result.length===1?' project':' projects')
  $('#empty').hidden=!!result.length
 }
@@ -145,12 +150,18 @@ if(location.search.includes('auth=')){
  $('#notice').textContent='Sign-in failed. Only the owner can view private projects.'
  history.replaceState(null,'','/projects/')
 }
-window.addEventListener('hashchange',render)
+let sortChosen=false
+function enterCategory(){
+ if(!sortChosen)$('select').value=chosen()==='AMD'?'az':'recent'
+ render()
+}
+window.addEventListener('hashchange',enterCategory)
+enterCategory()
 window.addEventListener('pagehide',clearPrivate)
 window.addEventListener('pageshow',session)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)session()})
 $('input').oninput=render
-$('select').onchange=render
+$('select').onchange=()=>{sortChosen=true;render()}
 $('#refresh').onclick=()=>{sync();session()}
 sync()
 setInterval(()=>{if(!document.hidden){sync();session()}},300000)

@@ -63,7 +63,9 @@ const motifs={
  Coursework:['#af630e','00111110/01100011/01100011/11111111/10000001/10111101/10000001/11111111'],
  Other:['#446389','11110000/11111111/10000001/11111111/11111111/11111111/11111111/11111111']
 }
-function icon(genre){
+function icon(genre,name){
+ if(name==='tetris')return '<svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="9" fill="#eae8ff"/><path fill="#6242d2" d="M7 7h8v8H7zM7 17h8v8H7zM7 27h8v8H7zM17 27h8v8h-8z"/><path fill="#ec6852" d="M17 17h8v8h-8zM27 17h8v8h-8zM27 27h8v8h-8z"/><path fill="#efa627" d="M17 7h8v8h-8zM27 7h8v8h-8z"/></svg>'
+ if(name==='wordle')return '<svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="9" fill="#daf2e8"/><rect x="5" y="9" width="23" height="25" rx="3" fill="#20825e"/><path d="M11 28l5-13h1l5 13m-9-5h7" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/><rect x="30" y="9" width="8" height="11" rx="2" fill="#e2a62a"/><rect x="30" y="23" width="8" height="11" rx="2" fill="#548079"/></svg>'
  const [ink,bitmap]=motifs[genre],rows=bitmap.split('/')
  const path=rows.map((row,y)=>[...row].map((v,x)=>v==='1'?'M'+x+' '+y+'h1v1h-1z':'').join('')).join('')
  return '<svg viewBox="0 0 14 14" aria-hidden="true"><rect width="14" height="14" rx="3" fill="'+ink+'" opacity=".11"/><path transform="translate('+(14-rows[0].length)/2+' '+(14-rows.length)/2+')" fill="'+ink+'" d="'+path+'"/></svg>'
