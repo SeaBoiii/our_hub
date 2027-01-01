@@ -25,3 +25,4 @@ The owner session is shared. The /api/library endpoint returns only private repo
 The main hub includes aleemxnurul without a rename. Our First RSVP uses first-rsvp.aleemxnurul.love, where the Worker maps legacy /rsvp/ assets to /our_rsvp/. The current invitation stays at rsvp.aleemxnurul.love. Our Journey and the first invitation sort last.
 
 The AMD page lists Games first, followed by Experiences. Coursework lists Hardware and Software together. Older subcategory links open their parent category.
+The All tab groups projects by category and keeps each category in section order. The Games tab groups titles by genre. Public game artwork and genre rules live in projects/games.js. New titles get an automatic pixel icon until a custom mark is added.

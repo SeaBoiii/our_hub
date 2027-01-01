@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s)
 const genres=['All',...Object.keys(groups).filter(g=>g!=='Hardware'),'Other']
-const sections={Coursework:['Hardware','Software'],AMD:['Games','Experiences']}
+const sections={All:genres.slice(1),Games:gameSections,Coursework:['Hardware','Software'],AMD:['Games','Experiences']}
 const hash=()=>location.hash.toLowerCase()==='#hardware'?'coursework/hardware':location.hash.slice(1).toLowerCase()
 const chosen=()=>genres.find(g=>g.toLowerCase()===hash().split('/')[0])||'All'
 let library=[],hiddenRepos=[],timer,version=0
@@ -25,6 +25,7 @@ function normalize(r){
  const group=meta?.genre||category(r)
  const genre=group==='Hardware'?'Coursework':group
  let sub=''
+ if(genre==='Games')sub=gameGenre(r)
  if(genre==='Coursework')sub=group==='Hardware'?'Hardware':'Software'
  if(genre==='AMD')sub=['tetris','wordle'].includes(r.name)||r.topics?.includes('game')?'Games':'Experiences'
  return {...r,title,repo,site,genre,sub,desc:meta?.desc||r.description||r.name}
@@ -33,9 +34,9 @@ function card(r,grouped){
  const el=document.createElement('article')
  const meta=element('div','')
  meta.className='meta'
- meta.innerHTML=icon(r.sub==='Hardware'?'Hardware':r.genre,r.name)
+ meta.innerHTML=r.genre==='Games'?gameIcon(r.name):icon(r.sub==='Hardware'?'Hardware':r.genre,r.name)
  if(r.private)meta.append(element('strong','Private'))
- meta.append(element('span',grouped?r.genre:[r.genre,r.sub].filter(Boolean).join(' · ')))
+ meta.append(element('span',chosen()==='All'&&r.sub?r.sub:r.genre))
  const title=element(grouped?'h3':'h2','')
  title.append(link(r.title,r.site||r.repo))
  const actions=element('div','')
@@ -72,11 +73,14 @@ function render(){
  }
  if(!subs.length)grid.append(cards(result))
  for(const sub of subs){
-  const rows=result.filter(r=>r.sub===sub)
+  const rows=result.filter(r=>(genre==='All'?r.genre:r.sub)===sub)
   if(!rows.length)continue
+  // Keep each category in its own page order when browsing All.
+  const order=sections[sub]
+  if(genre==='All'&&order)rows.sort((a,b)=>order.indexOf(a.sub)-order.indexOf(b.sub))
   const section=element('section','')
   const heading=element('h2',sub)
-  heading.id='heading-'+sub.toLowerCase()
+  heading.id='heading-'+sub.toLowerCase().replace(/[^a-z0-9]+/g,'-')
   section.setAttribute('aria-labelledby',heading.id)
   section.append(heading,cards(rows))
   grid.append(section)
@@ -152,7 +156,7 @@ if(location.search.includes('auth=')){
 }
 let sortChosen=false
 function enterCategory(){
- if(!sortChosen)$('select').value=chosen()==='AMD'?'az':'recent'
+ if(!sortChosen)$('select').value=['All','AMD','Games'].includes(chosen())?'az':'recent'
  render()
 }
 window.addEventListener('hashchange',enterCategory)
