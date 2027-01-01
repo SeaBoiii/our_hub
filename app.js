@@ -2,9 +2,10 @@ const $=s=>document.querySelector(s)
 const labels=new Map(Object.entries({
  honeymoon:'New Zealand trip planner',home:'Bayshore flat designs',gallery:'Wedding photo collection',
  misses:'Who misses more?',flight:'Wedding invitation & RSVP',miles:'Card rewards calculator',
- hearts:'Conversation cards for two',journey:'Cinematic wedding invitation'
+ hearts:'Conversation cards for two',journey:'Earlier invitation · Replaced by Our Flight'
 }))
 const sites=new Map([['gallery','gallery'],['flight','rsvp'],['misses','missu']])
+for(const name of ['home','honeymoon','miles','hearts','journey'])sites.set(name,name)
 const page=name=>'https://seaboiii.github.io/'+encodeURIComponent(name)+'/'
 function project(r){
  const key=r.name.slice(4)
@@ -12,9 +13,10 @@ function project(r){
  let url='https://github.com/SeaBoiii/'+encodeURIComponent(r.name)
  if(r.has_pages)url=sites.has(key)?'https://'+sites.get(key)+'.aleemxnurul.love/':page(r.name)
  else if(/^https:\/\//i.test(r.homepage)&&URL.canParse(r.homepage))url=r.homepage
- return {key,title,url,detail:labels.get(key)||r.description||(r.has_pages?'Open project':'View on GitHub')}
+ return {key,title,url,private:!!r.private,detail:labels.get(key)||r.description||(r.has_pages?'Open project':'View on GitHub')}
 }
 let items=Array.from(labels.keys(),key=>project({name:'our_'+key,has_pages:true}))
+let publicItems=items,privateItems=[],generation=0,timer
 let pins=new Set(),only=false
 try{pins=new Set(JSON.parse(localStorage.getItem('pinned')||'[]'))}catch{}
 function render(){
@@ -25,21 +27,23 @@ function render(){
  const query=$('input').value.trim().toLowerCase().replaceAll('_',' ')
  const matches=items.filter(p=>(!only||pins.has(p.key))&&(p.title+' '+p.detail+' '+p.url).toLowerCase().includes(query))
  $('#grid').replaceChildren()
- for(const {key,title,detail,url} of matches){
+ for(const {key,title,detail,url,private:locked} of matches){
   const el=document.createElement('article'), pinned=pins.has(key)
   el.innerHTML='<a>'+artwork(key)+'</a><div class="caption"><button><svg width="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="'+(pinned?'currentColor':'none')+'"><path d="M6 4Q6 3 7 3H17Q18 3 18 4V21L12 17 6 21Z"/></svg></button></div>'
   const a=el.querySelector('a'), b=el.querySelector('button')
   a.href=url
   const h=document.createElement('h2'),d=document.createElement('small')
   h.textContent=title
-  d.textContent=detail
+  d.textContent=locked?'Private · '+detail:detail
+  if(locked)d.className='private'
+  a.rel='noreferrer'
   a.append(h,d)
   b.ariaPressed=String(pinned)
   b.ariaLabel=(pinned?'Unpin ':'Pin ')+title
   b.title=b.ariaLabel
   b.onclick=()=>{
    pinned?pins.delete(key):pins.add(key)
-   try{localStorage.setItem('pinned',JSON.stringify([...pins]))}catch{}
+   if(!locked)try{localStorage.setItem('pinned',JSON.stringify([...pins].filter(k=>publicItems.some(p=>p.key===k))))}catch{}
    const index=matches.findIndex(p=>p.key===key)
    render()
    const buttons=document.querySelectorAll('article button')
@@ -65,13 +69,68 @@ async function sync(){
    repos.push(...batch)
    if(batch.length<100)break
   }
-  items=repos.filter(r=>r.private===false&&/^our_.+/i.test(r.name)&&r.name.toLowerCase()!=='our_hub').sort((a,b)=>b.pushed_at.localeCompare(a.pushed_at)).map(project)
+  publicItems=repos.filter(r=>r.private===false&&/^our_.+/i.test(r.name)&&r.name.toLowerCase()!=='our_hub').sort((a,b)=>Number(a.name==='our_journey')-Number(b.name==='our_journey')||b.pushed_at.localeCompare(a.pushed_at)).map(project)
+  items=[...privateItems,...publicItems]
   render()
   $('#sync').textContent='Synced with GitHub · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
  }catch{$('#sync').textContent='GitHub unavailable · Showing saved list'}
  finally{$('#refresh').disabled=false}
 }
-$('#refresh').onclick=sync
+
+function clearPrivate(){
+ generation++
+ clearTimeout(timer)
+ for(const p of privateItems)pins.delete(p.key)
+ privateItems=[]
+ items=publicItems
+ $('#login').hidden=false
+ $('#logout').hidden=true
+ $('input').value=''
+ only=false
+ render()
+}
+async function checkSession(){
+ const id=++generation
+ try{
+  const res=await fetch('/api/projects',{cache:'no-store',signal:AbortSignal.timeout(15000)})
+  if(id!==generation)return
+  if(res.status===401){if(privateItems.length||!$('#logout').hidden)clearPrivate();return}
+  if(!res.ok)throw Error()
+  const data=await res.json()
+  if(id!==generation)return
+  if(!Array.isArray(data.projects)||!(data.expiry>Date.now()))throw Error()
+  clearTimeout(timer)
+  timer=setTimeout(clearPrivate,data.expiry-Date.now())
+  privateItems=data.projects.map(project)
+  items=[...privateItems,...publicItems]
+  $('#login').hidden=true
+  $('#logout').hidden=false
+  $('#notice').textContent=privateItems.length?'':'No private projects found. Check the GitHub App installation.'
+  render()
+ }catch{
+  if(id!==generation)return
+  clearPrivate()
+  $('#notice').textContent='Private projects unavailable. Try refreshing.'
+ }
+}
+const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('hub-session'):null
+if(channel)channel.onmessage=clearPrivate
+$('#logout').onclick=async()=>{
+ clearPrivate()
+ channel?.postMessage('logout')
+ try{
+  if(!(await fetch('/api/logout',{method:'POST'})).ok)throw Error()
+  $('#notice').textContent='Signed out.'
+ }catch{$('#notice').textContent='Sign-out failed. Refresh and try again.'}
+}
+if(location.search.includes('auth=')){
+ $('#notice').textContent='Sign-in failed. Only the owner can view private projects.'
+ history.replaceState(null,'','/')
+}
+window.addEventListener('pagehide',clearPrivate)
+window.addEventListener('pageshow',()=>checkSession())
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSession()})
+$('#refresh').onclick=()=>{sync();checkSession()}
 render()
 sync()
-setInterval(()=>{if(!document.hidden)sync()},300000)
+setInterval(()=>{if(!document.hidden){sync();checkSession()}},300000)

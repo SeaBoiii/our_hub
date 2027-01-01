@@ -1,0 +1,15 @@
+{
+ "name":"our-hub-router",
+ "main":"index.mjs",
+ "compatibility_date":"2026-11-01",
+ "workers_dev":false,
+ "preview_urls":false,
+ "routes":[
+  {"pattern":"hub.aleemxnurul.love/api/*","zone_name":"aleemxnurul.love"},
+  {"pattern":"miles.aleemxnurul.love/*","zone_name":"aleemxnurul.love"},
+  {"pattern":"hearts.aleemxnurul.love/*","zone_name":"aleemxnurul.love"},
+  {"pattern":"home.aleemxnurul.love","custom_domain":true},
+  {"pattern":"honeymoon.aleemxnurul.love","custom_domain":true},
+  {"pattern":"journey.aleemxnurul.love","custom_domain":true}
+ ]
+}
