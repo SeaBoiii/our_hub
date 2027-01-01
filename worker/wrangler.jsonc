@@ -5,6 +5,7 @@
  "workers_dev":false,
  "preview_urls":false,
  "routes":[
+  {"pattern":"*.aleemxnurul.love/*","zone_name":"aleemxnurul.love"},
   {"pattern":"hub.aleemxnurul.love/api/*","zone_name":"aleemxnurul.love"},
   {"pattern":"miles.aleemxnurul.love/*","zone_name":"aleemxnurul.love"},
   {"pattern":"hearts.aleemxnurul.love/*","zone_name":"aleemxnurul.love"},

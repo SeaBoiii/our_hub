@@ -1,10 +1,10 @@
+import {route} from './domains.mjs'
 const hub='https://hub.aleemxnurul.love'
 const owner=5379756
 const projects=['home','honeymoon','hearts','miles','journey']
-async function serve(request,url){
- const key=projects.find(k=>url.hostname===k+'.aleemxnurul.love')
- if(!key||!['GET','HEAD'].includes(request.method))return new Response(null,{status:404})
- const root='/our_'+key+'/'
+async function serve(request,url,name){
+ if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:404})
+ const root='/'+name+'/'
  const upstream=new URL('https://seaboiii.github.io')
  upstream.pathname=url.pathname.startsWith(root)?url.pathname:root+url.pathname.slice(1)
  if(!upstream.pathname.startsWith(root)||/%2e|%2f|%5c/i.test(url.pathname))return new Response(null,{status:400})
@@ -76,7 +76,13 @@ async function auth(req,url,env){
 }
 export default {async fetch(req,env){
  const url=new URL(req.url)
- if(url.protocol!=='https:')return Response.redirect('https://'+url.host+url.pathname,301)
- try{return await (url.origin===hub?auth(req,url,env):serve(req,url))}
- catch{return reply({},502)}
+ const key=projects.find(k=>url.hostname===k+'.aleemxnurul.love')
+ const api=url.hostname==='hub.aleemxnurul.love'&&url.pathname.startsWith('/api/')
+ if(!api&&!key&&(!env.EXISTING_HOSTS||env.EXISTING_HOSTS.split(',').some(k=>url.hostname===k+'.aleemxnurul.love')))return fetch(req)
+ if(url.protocol!=='https:')return Response.redirect('https://'+url.host+url.pathname+url.search,301)
+ try{
+  if(key)return await serve(req,url,'our_'+key)
+  if(api&&url.pathname!=='/api/domains')return await auth(req,url,env)
+  return await route(req,url,env,serve)
+ }catch{return reply({},502)}
 }}

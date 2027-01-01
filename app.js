@@ -6,12 +6,14 @@ const labels=new Map(Object.entries({
 }))
 const sites=new Map([['gallery','gallery'],['flight','rsvp'],['misses','missu']])
 for(const name of ['home','honeymoon','miles','hearts','journey'])sites.set(name,name)
+let domains=new Map()
 const page=name=>'https://seaboiii.github.io/'+encodeURIComponent(name)+'/'
 function project(r){
  const key=r.name.slice(4)
  const title='Our '+key.replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase())
  let url='https://github.com/SeaBoiii/'+encodeURIComponent(r.name)
- if(r.has_pages)url=sites.has(key)?'https://'+sites.get(key)+'.aleemxnurul.love/':page(r.name)
+ if(r.private===false&&!sites.has(key)&&domains.has(r.name))url=domains.get(r.name)
+ else if(r.has_pages)url=sites.has(key)?'https://'+sites.get(key)+'.aleemxnurul.love/':page(r.name)
  else if(/^https:\/\//i.test(r.homepage)&&URL.canParse(r.homepage))url=r.homepage
  return {key,title,url,private:!!r.private,detail:labels.get(key)||r.description||(r.has_pages?'Open project':'View on GitHub')}
 }
@@ -61,6 +63,8 @@ async function sync(){
  $('#refresh').disabled=true
  $('#sync').textContent='Checking GitHub…'
  try{
+  const aliases=fetch('/api/domains',{cache:'no-store',signal:AbortSignal.timeout(6000)})
+   .then(r=>r.ok?r.json():{}).catch(()=>({}))
   let repos=[]
   for(let i=1;;i++){
    const response=await fetch('https://api.github.com/users/SeaBoiii/repos?type=owner&sort=full_name&per_page=100&page='+i,{signal:AbortSignal.timeout(12000),cache:'no-cache'})
@@ -69,6 +73,7 @@ async function sync(){
    repos.push(...batch)
    if(batch.length<100)break
   }
+  domains=new Map(Object.entries(await aliases).filter(([,url])=>/^https:\/\/[a-z0-9-]+\.aleemxnurul\.love\/$/.test(url)))
   publicItems=repos.filter(r=>r.private===false&&/^our_.+/i.test(r.name)&&r.name.toLowerCase()!=='our_hub').sort((a,b)=>Number(a.name==='our_journey')-Number(b.name==='our_journey')||b.pushed_at.localeCompare(a.pushed_at)).map(project)
   items=[...privateItems,...publicItems]
   render()
