@@ -22,6 +22,14 @@ test('owner-only login, state validation, private filtering and logout', async t
  const ok=await call(callback,flow)
  const session=ok.headers.getSetCookie()[1].split(';')[0]
  assert(!session.includes('mock-token'))
+ assert.equal((await call('library')).status,401)
+ const library=await call('library',session)
+ assert.equal(library.headers.get('cache-control'),'private, no-store')
+ assert.deepEqual((await library.json()).projects.map(r=>r.name),['other'])
+ const start=await call('login?next=projects')
+ const route=start.headers.get('set-cookie').split(';')[0]
+ const nonce=new URL(start.headers.get('location')).searchParams.get('state')
+ assert.equal((await call('callback?code=test&state='+nonce,route)).headers.get('location'),'/projects/')
  const result=await call('projects',session)
  assert.equal(result.headers.get('cache-control'),'private, no-store')
  assert.deepEqual((await result.json()).projects.map(r=>r.name),['our_test'])

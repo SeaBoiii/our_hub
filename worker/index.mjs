@@ -42,22 +42,24 @@ async function auth(req,url,env){
  if(url.pathname==='/api/login'){
   const state=random(),verifier=random()
   const q=new URLSearchParams({client_id,redirect_uri,state,code_challenge:b64(await crypto.subtle.digest('SHA-256',enc.encode(verifier))),code_challenge_method:'S256'})
-  return reply('https://github.com/login/oauth/authorize?'+q,303,[cookie('flow',state+'.'+verifier,600)])
+  return reply('https://github.com/login/oauth/authorize?'+q,303,[cookie('flow',state+'.'+verifier+(url.searchParams.get('next')==='projects'?'.projects':''),600)])
  }
  if(url.pathname==='/api/callback'){
-  const [state,code_verifier]=(read(req,'flow')||'').split('.')
+  const [state,code_verifier,destination]=(read(req,'flow')||'').split('.')
+  const back=destination==='projects'?'/projects/':'/'
   const code=url.searchParams.get('code')
-  if(!code_verifier||!code||state!==url.searchParams.get('state'))return reply('/?auth=failed',303)
+  if(!code_verifier||!code||state!==url.searchParams.get('state'))return reply(back+'?auth=failed',303)
   const r=await fetch('https://github.com/login/oauth/access_token',{method:'POST',headers:{Accept:'application/json'},body:new URLSearchParams({code,client_id,client_secret:env.CLIENT_SECRET,redirect_uri,code_verifier})})
   const {access_token,expires_in}=await r.json()
-  if(!access_token||(await github('/user',access_token)).id!==owner)return reply('/?auth=denied',303,[cookie('flow','',0),cookie('session','',0)])
+  if(!access_token||(await github('/user',access_token)).id!==owner)return reply(back+'?auth=denied',303,[cookie('flow','',0),cookie('session','',0)])
   const ttl=Math.min(28800,expires_in||28800),iv=crypto.getRandomValues(new Uint8Array(12))
   const data=enc.encode(JSON.stringify([access_token,Date.now()+ttl*1000]))
   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,data)
-  return reply('/',303,[cookie('flow','',0),cookie('session',btoa(String.fromCharCode(...iv,...new Uint8Array(cipher))),ttl)])
+  return reply(back,303,[cookie('flow','',0),cookie('session',btoa(String.fromCharCode(...iv,...new Uint8Array(cipher))),ttl)])
  }
  if(url.pathname==='/api/logout'&&req.method==='POST'&&req.headers.get('Origin')===hub)return reply({},200,[cookie('session','',0)])
- if(url.pathname!=='/api/projects')return reply({},404)
+ const library=url.pathname==='/api/library'
+ if(!library&&url.pathname!=='/api/projects')return reply({},404)
  let token,expiry
  try{
   const bytes=Uint8Array.from(atob(read(req,'session')||''),c=>c.charCodeAt(0))
@@ -68,8 +70,8 @@ async function auth(req,url,env){
  const links=JSON.parse(env.PRIVATE_LINKS||'{}'),projects=[]
  for(let page=1;;page++){
   const batch=await github('/user/repos?visibility=private&affiliation=owner&per_page=100&page='+page,token)
-  for(const r of batch)if(r.private&&r.owner.id===owner&&/^our_.+/i.test(r.name))
-   projects.push({name:r.name,private:true,homepage:links[r.name]||r.homepage,pushed_at:r.pushed_at,description:r.description})
+  for(const r of batch)if(r.private&&r.owner.id===owner&&(library?!/^our_/i.test(r.name):/^our_.+/i.test(r.name)))
+   projects.push({name:r.name,private:true,homepage:library?r.homepage:links[r.name]||r.homepage,...(library?{language:r.language,topics:r.topics,has_pages:r.has_pages}:{}),pushed_at:r.pushed_at,description:r.description})
   if(batch.length<100)break
  }
  return reply({projects,expiry})

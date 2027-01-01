@@ -13,3 +13,9 @@ Names are lowercased. Runs of dots and underscores become a hyphen, so `our_road
 GitHub Pages publishes the frontend from main. Run `node --test worker/*.test.mjs` with Node 24 before changing the Worker. Deploy the Worker separately with `wrangler deploy --config worker/wrangler.jsonc`.
 
 Cloudflare has a proxied wildcard A record with a documentation-only address. The Worker handles requests at the edge. Keep the existing host exclusions in the comma-separated EXISTING_HOSTS Worker secret. Add a new independently managed hostname there before provisioning a separate service on the same zone. Keep CLIENT_ID, CLIENT_SECRET, SESSION_KEY and PRIVATE_LINKS in Cloudflare secrets. Never commit credential files or private hostnames.
+
+## Project library
+
+The separate directory at /projects/ excludes our_ repositories. The AMD tab is at /projects/#amd. Existing public projects have curated titles in projects/catalog.js. New projects use their repository names, descriptions and topics for automatic grouping. Use the amd_ prefix or amd topic to put a new repository on the AMD tab. Unclassified repositories appear under Other.
+
+The owner session is shared. The /api/library endpoint returns only private repositories outside the original hub. The browser keeps those cards in memory and clears them on sign-out.

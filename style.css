@@ -43,3 +43,4 @@ footer{border-top:1px solid #c8c8bc;padding:22px 0 34px;margin-top:44px;color:#5
 
 
 #notice:empty{display:none}#notice{text-align:center}#logout{font-size:14px} .private{color:#874127} @media(max-width:365px){header a{font-size:12px}header span{font-size:16px}}
+footer{flex-wrap:wrap;gap:16px}footer a{color:#183751;font-weight:bold}footer a:hover{text-decoration:underline}@media(max-width:560px){footer #sync{order:3;width:100%}}
