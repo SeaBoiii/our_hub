@@ -1,5 +1,5 @@
 const suffix='.aleemxnurul.love'
-const reserved=new Set(['www','hub','mail','smtp','imap','pop','pop3','ftp','ssh','admin','api','autodiscover','autoconfig','localhost','ns1','ns2','webmail','mta-sts','vpn','auth','login','sso','dev','staging','status','cdn','assets','static','oauth','dashboard','billing','support','docs','git','proxy','mx','dns','test'])
+const reserved=new Set(['first-rsvp','www','hub','mail','smtp','imap','pop','pop3','ftp','ssh','admin','api','autodiscover','autoconfig','localhost','ns1','ns2','webmail','mta-sts','vpn','auth','login','sso','dev','staging','status','cdn','assets','static','oauth','dashboard','billing','support','docs','git','proxy','mx','dns','test'])
 export function aliases(repos,existing){
  const result=new Map()
  const ambiguous=new Set()
@@ -52,10 +52,10 @@ export async function route(request,url,env,serve){
  const label=url.hostname.slice(0,-suffix.length)
  if(!url.hostname.endsWith(suffix)||!env.EXISTING_HOSTS||existing.has(label))return fetch(request)
  if(!['GET','HEAD'].includes(request.method)||label.includes('.'))return new Response(null,{status:404})
+ const canonical=new Map([['flight','rsvp'],['misses','missu'],['for-her','foryou'],['sort-of-us','sortofus']]).get(label)
+ if(canonical)return Response.redirect('https://'+canonical+suffix+url.pathname+url.search,302)
  const project=(await index(existing)).get(label)
  if(!project)return new Response('Project not found.',{status:404,headers:{'Cache-Control':'no-store'}})
- const canonical=new Map([['flight','rsvp'],['misses','missu']]).get(label)
- if(canonical)return Response.redirect('https://'+canonical+suffix+url.pathname+url.search,302)
  if(!project.pages)return Response.redirect('https://github.com/SeaBoiii/'+project.name,302)
  return serve(request,url,project.name)
 }

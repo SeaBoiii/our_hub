@@ -1,6 +1,8 @@
 const $=s=>document.querySelector(s)
-const genres=['All',...Object.keys(groups),'Other']
-const chosen=()=>genres.find(g=>g.toLowerCase()===location.hash.slice(1))||'All'
+const genres=['All',...Object.keys(groups).filter(g=>g!=='Hardware'),'Other']
+const sections={Coursework:['Hardware','Software'],AMD:['Experiences','Games']}
+const hash=()=>location.hash.toLowerCase()==='#hardware'?'coursework/hardware':location.hash.slice(1).toLowerCase()
+const chosen=()=>genres.find(g=>g.toLowerCase()===hash().split('/')[0])||'All'
 let library=[],hiddenRepos=[],timer,version=0
 function element(tag,text){
  const el=document.createElement(tag)
@@ -20,15 +22,20 @@ function normalize(r){
  const page=r.has_pages?'https://seaboiii.github.io/'+encodeURIComponent(r.name)+'/':null
  const home=URL.canParse(r.homepage)&&/^https:\/\//i.test(r.homepage)?r.homepage:null
  const site=meta?.site||home||page
- return {...r,title,repo,site,genre:meta?.genre||category(r),desc:meta?.desc||r.description||r.name}
+ const group=meta?.genre||category(r)
+ const genre=group==='Hardware'?'Coursework':group
+ let sub=''
+ if(genre==='Coursework')sub=group==='Hardware'?'Hardware':'Software'
+ if(genre==='AMD')sub=['tetris','wordle'].includes(r.name)||r.topics?.includes('game')?'Games':'Experiences'
+ return {...r,title,repo,site,genre,sub,desc:meta?.desc||r.description||r.name}
 }
 function card(r){
  const el=document.createElement('article')
  const meta=element('div','')
  meta.className='meta'
- meta.innerHTML=icon(r.genre)
+ meta.innerHTML=icon(r.sub==='Hardware'?'Hardware':r.genre)
  if(r.private)meta.append(element('strong','Private'))
- meta.append(element('span',r.genre))
+ meta.append(element('span',[r.genre,r.sub].filter(Boolean).join(' · ')))
  const title=element('h2','')
  title.append(link(r.title,r.site||r.repo))
  const actions=element('div','')
@@ -41,18 +48,32 @@ function card(r){
 }
 for(const name of genres){
  const b=element('button',name)
- b.onclick=()=>{if(chosen()!==name)location.hash=name.toLowerCase()}
+ b.onclick=()=>{if(chosen()!==name||hash().includes('/'))location.hash=name.toLowerCase()}
  $('#tabs').append(b)
 }
 function render(){
  const all=[...hiddenRepos,...library]
  const genre=chosen()
+ const subs=sections[genre]||[]
+ const active=subs.find(name=>name.toLowerCase()===hash().split('/')[1])||'All'
+ const bar=$('#subtabs')
+ bar.hidden=!subs.length
+ if(bar.dataset.genre!==genre){
+  bar.dataset.genre=genre
+  bar.replaceChildren()
+  if(subs.length)for(const name of ['All',...subs]){
+   const b=element('button',name)
+   b.onclick=()=>{location.hash=genre.toLowerCase()+(name==='All'?'':'/'+name.toLowerCase())}
+   bar.append(b)
+  }
+ }
+ for(const b of bar.children)b.ariaPressed=String(active===b.textContent)
  for(const b of $('#tabs').children){
   b.ariaPressed=String(b.textContent===genre)
   b.hidden=b.textContent==='Other'&&!all.some(r=>r.genre==='Other')&&genre!=='Other'
  }
  const q=$('input').value.trim().toLowerCase()
- const result=all.filter(r=>(genre==='All'||r.genre===genre)&&[r.name,r.genre,r.title,r.desc,r.language,...(r.topics||[])].join(' ').toLowerCase().includes(q))
+ const result=all.filter(r=>(genre==='All'||r.genre===genre)&&(active==='All'||r.sub===active)&&[r.name,r.genre,r.sub,r.title,r.desc,r.language,...(r.topics||[])].join(' ').toLowerCase().includes(q))
  result.sort((a,b)=>$('select').value==='az'?a.title.localeCompare(b.title):(b.pushed_at||'').localeCompare(a.pushed_at||''))
  $('#grid').replaceChildren(...result.map(card))
  $('#count').textContent=result.length+(result.length===1?' project':' projects')
@@ -71,7 +92,7 @@ async function sync(){
    repos.push(...batch)
    if(batch.length<100)break
   }
-  library=repos.filter(r=>r.private===false&&r.owner?.id===5379756&&!/^our_/i.test(r.name)).map(normalize)
+  library=repos.filter(r=>r.private===false&&r.owner?.id===5379756&&!/^(our_|aleemxnurul$|confession$|for_her$|sort_of_us$|wymm$|rsvp$)/i.test(r.name)).map(normalize)
   $('#sync').textContent='Synced with GitHub · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
  }catch{
   if(!library.length)library=[...catalog.keys()].map(name=>normalize({name}))
@@ -97,7 +118,7 @@ async function session(){
   const data=await res.json()
   if(id!==version)return
   if(!(data.expiry>Date.now()))throw Error()
-  hiddenRepos=data.projects.filter(r=>r.private&&!/^our_/i.test(r.name)).map(normalize)
+  hiddenRepos=data.projects.filter(r=>r.private&&!/^(our_|aleemxnurul$|confession$|for_her$|sort_of_us$|wymm$|rsvp$)/i.test(r.name)).map(normalize)
   clearTimeout(timer)
   timer=setTimeout(clearPrivate,data.expiry-Date.now())
   $('#login').hidden=true

@@ -70,7 +70,7 @@ async function auth(req,url,env){
  const links=JSON.parse(env.PRIVATE_LINKS||'{}'),projects=[]
  for(let page=1;;page++){
   const batch=await github('/user/repos?visibility=private&affiliation=owner&per_page=100&page='+page,token)
-  for(const r of batch)if(r.private&&r.owner.id===owner&&(library?!/^our_/i.test(r.name):/^our_.+/i.test(r.name)))
+  for(const r of batch)if(r.private&&r.owner.id===owner&&(library?!/^(our_|aleemxnurul$)/i.test(r.name):/^(our_.+|aleemxnurul)$/i.test(r.name)))
    projects.push({name:r.name,private:true,homepage:library?r.homepage:links[r.name]||r.homepage,...(library?{language:r.language,topics:r.topics,has_pages:r.has_pages}:{}),pushed_at:r.pushed_at,description:r.description})
   if(batch.length<100)break
  }
@@ -83,6 +83,11 @@ export default {async fetch(req,env){
  if(!api&&!key&&(!env.EXISTING_HOSTS||env.EXISTING_HOSTS.split(',').some(k=>url.hostname===k+'.aleemxnurul.love')))return fetch(req)
  if(url.protocol!=='https:')return Response.redirect('https://'+url.host+url.pathname+url.search,301)
  try{
+  if(url.hostname==='first-rsvp.aleemxnurul.love'){
+   // The original invitation was built with /rsvp/ as its asset base.
+   if(url.pathname.startsWith('/rsvp/'))url.pathname='/our_rsvp/'+url.pathname.slice(6)
+   return await serve(req,url,'our_rsvp')
+  }
   if(key)return await serve(req,url,'our_'+key)
   if(api&&url.pathname!=='/api/domains')return await auth(req,url,env)
   return await route(req,url,env,serve)

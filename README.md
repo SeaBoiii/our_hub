@@ -19,3 +19,9 @@ Cloudflare has a proxied wildcard A record with a documentation-only address. Th
 The separate directory at /projects/ excludes our_ repositories. The AMD tab is at /projects/#amd. Existing public projects have curated titles in projects/catalog.js. New projects use their repository names, descriptions and topics for automatic grouping. Use the amd_ prefix or amd topic to put a new repository on the AMD tab. Unclassified repositories appear under Other.
 
 The owner session is shared. The /api/library endpoint returns only private repositories outside the original hub. The browser keeps those cards in memory and clears them on sign-out.
+
+## Directory exceptions
+
+The main hub includes aleemxnurul without a rename. Our First RSVP uses first-rsvp.aleemxnurul.love, where the Worker maps legacy /rsvp/ assets to /our_rsvp/. The current invitation stays at rsvp.aleemxnurul.love. Our Journey and the first invitation sort last.
+
+The library groups ATSsemble and Daily Word Guess under #amd/games. Coursework has #coursework/hardware and #coursework/software. The former #hardware shortcut still works.

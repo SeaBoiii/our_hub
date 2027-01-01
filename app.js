@@ -1,23 +1,29 @@
 const $=s=>document.querySelector(s)
 const labels=new Map(Object.entries({
+ aleemxnurul:'Every Star Was You',confession:'A little love letter',for_her:'Still Falling for You',
+ sort_of_us:'A daily water sorting puzzle',wymm:'For Nurulain, with love',
+ rsvp:'Archive · Our very first invitation',
  honeymoon:'New Zealand trip planner',home:'Bayshore flat designs',gallery:'Wedding photo collection',
  misses:'Who misses more?',flight:'Wedding invitation & RSVP',miles:'Card rewards calculator',
- hearts:'Conversation cards for two',journey:'Earlier invitation · Replaced by Our Flight'
+ hearts:'Conversation cards for two',journey:'Archive · Before Our Flight'
 }))
-const sites=new Map([['gallery','gallery'],['flight','rsvp'],['misses','missu']])
+const names=new Map(Object.entries({aleemxnurul:'Aleem & Nurul',confession:'Our Confession',for_her:'For Her',sort_of_us:'Sort of Us',wymm:'Our WYMM',rsvp:'Our First RSVP'}))
+const archiveRank=name=>name==='our_rsvp'?2:name==='our_journey'?1:0
+const sites=new Map([['confession','confession'],['for_her','foryou'],['sort_of_us','sortofus'],['wymm','wymm'],['rsvp','first-rsvp'],['gallery','gallery'],['flight','rsvp'],['misses','missu']])
 for(const name of ['home','honeymoon','miles','hearts','journey'])sites.set(name,name)
 let domains=new Map()
 const page=name=>'https://seaboiii.github.io/'+encodeURIComponent(name)+'/'
 function project(r){
- const key=r.name.slice(4)
- const title='Our '+key.replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase())
+ const key=r.name==='aleemxnurul'?r.name:r.name.slice(4)
+ const title=names.get(key)||'Our '+key.replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase())
  let url='https://github.com/SeaBoiii/'+encodeURIComponent(r.name)
- if(r.private===false&&!sites.has(key)&&domains.has(r.name))url=domains.get(r.name)
+ if(key==='aleemxnurul')url='https://aleemxnurul.love/'
+ else if(r.private===false&&!sites.has(key)&&domains.has(r.name))url=domains.get(r.name)
  else if(r.has_pages)url=sites.has(key)?'https://'+sites.get(key)+'.aleemxnurul.love/':page(r.name)
  else if(/^https:\/\//i.test(r.homepage)&&URL.canParse(r.homepage))url=r.homepage
  return {key,title,url,private:!!r.private,detail:labels.get(key)||r.description||(r.has_pages?'Open project':'View on GitHub')}
 }
-let items=Array.from(labels.keys(),key=>project({name:'our_'+key,has_pages:true}))
+let items=Array.from(labels.keys(),key=>project({name:key==='aleemxnurul'?key:'our_'+key,has_pages:true}))
 let publicItems=items,privateItems=[],generation=0,timer
 let pins=new Set(),only=false
 try{pins=new Set(JSON.parse(localStorage.getItem('pinned')||'[]'))}catch{}
@@ -27,7 +33,7 @@ function render(){
  $('#all').ariaPressed=String(!only)
  $('#pins').ariaPressed=String(only)
  const query=$('input').value.trim().toLowerCase().replaceAll('_',' ')
- const matches=items.filter(p=>(!only||pins.has(p.key))&&(p.title+' '+p.detail+' '+p.url).toLowerCase().includes(query))
+ const matches=items.filter(p=>(!only||pins.has(p.key))&&(p.title+' our '+p.key.replaceAll('_',' ')+' '+p.detail+' '+p.url).toLowerCase().includes(query))
  $('#grid').replaceChildren()
  for(const {key,title,detail,url,private:locked} of matches){
   const el=document.createElement('article'), pinned=pins.has(key)
@@ -74,7 +80,7 @@ async function sync(){
    if(batch.length<100)break
   }
   domains=new Map(Object.entries(await aliases).filter(([,url])=>/^https:\/\/[a-z0-9-]+\.aleemxnurul\.love\/$/.test(url)))
-  publicItems=repos.filter(r=>r.private===false&&/^our_.+/i.test(r.name)&&r.name.toLowerCase()!=='our_hub').sort((a,b)=>Number(a.name==='our_journey')-Number(b.name==='our_journey')||b.pushed_at.localeCompare(a.pushed_at)).map(project)
+  publicItems=repos.filter(r=>r.private===false&&(r.name==='aleemxnurul'||/^our_.+/i.test(r.name))&&r.name.toLowerCase()!=='our_hub').sort((a,b)=>archiveRank(a.name)-archiveRank(b.name)||b.pushed_at.localeCompare(a.pushed_at)).map(project)
   items=[...privateItems,...publicItems]
   render()
   $('#sync').textContent='Synced with GitHub · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})

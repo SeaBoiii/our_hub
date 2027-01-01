@@ -1,6 +1,8 @@
 // Only public projects get curated labels. Private entries are classified in memory.
 const groups={
  AMD:{
+ wordle:['Daily Word Guess','Solve the daily word puzzle.'],
+ tetris:['ATSsemble','A falling blocks puzzle.'],
  amd_buildapc:['AMD Chip Challenge','Pick PC parts and test the build on an AI mission.'],
  amd_personality:['Which AMD Are You?','Find your silicon personality.'],
  amd_robotics:['AI Rover Challenge','Sense, think and move with an AMD rover.'],
@@ -11,11 +13,8 @@ const groups={
  nizam:['Nizam','War of the Five Crowns'],
  'swirl-and-weigh':['Swirl & Weigh','Run a frozen yogurt shop.'],
  sg_games:['SG Games','Party games for the kopitiam table.'],
- sort_of_us:['Sort of Us','A water sorting puzzle with a daily challenge.','https://sortofus.aleemxnurul.love/'],
  duelmasters:['Duel Masters','A hotseat card game.'],
  mmorpg:['2D RPG Adventure','A browser RPG with bullet dodging.'],
- wordle:['Daily Word Guess','Solve the daily word puzzle.'],
- tetris:['ATSsemble','A falling blocks puzzle.'],
  PropHunt:['Prop Hunt','A hide-and-seek game in Java.']},
  Stories:{
  set_point:['Set Point','A choice-driven visual novel set in Seoul in 2058.'],
@@ -25,11 +24,6 @@ const groups={
  potionality:['If You Were a Potion','Discover your dominant brew across eight forces.'],
  classility:['Classility','Find your RPG class with a personality test.']},
  Personal:{
- aleemxnurul:['Every Star Was You','A little universe for Nurulain.','https://aleemxnurul.love/'],
- confession:['A Little Confession','A personal note for Nurul.','https://confession.aleemxnurul.love/'],
- for_her:['Still Falling for You','Season 3 • For Her','https://foryou.aleemxnurul.love/'],
- wymm:['For Nurulain, With Love','A personal letter from Aleem.','https://wymm.aleemxnurul.love/'],
- rsvp:['Wedding Celebration','English and Bahasa Melayu wedding invitations.'],
  'seaboiii.github.io':['Aleem Siddique','Personal portfolio and engineering work.','https://seaboiii.github.io/']},
  Tools:{trip_planner:['Trip Planner','Plan a trip from your phone.']},
  Hardware:{

@@ -28,3 +28,15 @@ test('a public site is served from its Pages path, with no private access or cre
  assert.equal(await (await call('rsvp')).text(),'live')
  assert.equal(calls.at(-1)[0].url,'https://rsvp.aleemxnurul.love/')
 })
+
+test('the first invitation keeps its old asset base without taking over Flight',async t=>{
+ const urls=[]
+ t.mock.method(globalThis,'fetch',async input=>{
+  urls.push(input.href||input.url)
+  return new Response('ok')
+ })
+ for(const url of ['https://first-rsvp.aleemxnurul.love/','https://first-rsvp.aleemxnurul.love/rsvp/images/hero.jpg','https://rsvp.aleemxnurul.love/']){
+  await worker.fetch(new Request(url),{EXISTING_HOSTS:'hub,rsvp'})
+ }
+ assert.deepEqual(urls,['https://seaboiii.github.io/our_rsvp/','https://seaboiii.github.io/our_rsvp/images/hero.jpg','https://rsvp.aleemxnurul.love/'])
+})
